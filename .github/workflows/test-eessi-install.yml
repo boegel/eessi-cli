@@ -27,10 +27,6 @@ jobs:
     - name: Test 'eessi install'
       run: |
         source ~/env
-        # 1 request for sudo password => first newline
-        # 3 confirmations to do something => 4x 'y' + newline:
-        # - install CernVM-FS package
-        # - install EESSI configuration package
-        # - create CernVM-FS client configuration file
-        echo '\ny\ny\ny\ny\n' | eessi install
+        # 1 request for sudo password => pass newline (empty password)
+        echo '\n' | eessi install -y
         eessi check
