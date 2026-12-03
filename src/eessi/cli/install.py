@@ -5,6 +5,7 @@
 
 import os
 import re
+import sys
 import tempfile
 import typing as t
 import urllib.error as urlerr
@@ -260,7 +261,13 @@ def create_client_config(
     if cache_dir != DEFAULT_CVMFS_CACHE_DIR:
         config_content.append(f"CVMFS_CACHE_BASE={cache_dir}")
 
-    with tempfile.NamedTemporaryFile(mode="w", delete_on_close=False) as fp:
+    # NamedTemporaryFile only accepts delete_on_close for Python >= 3.12,
+    # and we should set it to False then to avoid that the file is deleted prematurely
+    kwargs = {}
+    if sys.version_info >= (3, 12):
+        kwargs['delete_on_close'] = False
+
+    with tempfile.NamedTemporaryFile(mode="w", **kwargs) as fp:
         fp.writelines(f"{line}\n" for line in config_content)
         fp.close()
         rich_print(":white_check_mark: Configuration parameters added to temporary file")

@@ -27,6 +27,6 @@ jobs:
     - name: Test 'eessi install'
       run: |
         source ~/env
-        # 1 request for sudo password => pass newline (empty password)
-        echo '\n' | eessi install -y
+        # 2 requests for sudo password => pass newline (empty password)
+        echo '\n\n' | eessi install -y
         eessi check
