@@ -9,6 +9,7 @@ jobs:
     strategy:
       matrix:
         python: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+      fail-fast: false
     steps:
     - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
     - name: set up Python
@@ -28,5 +29,5 @@ jobs:
       run: |
         source ~/env
         # 2 requests for sudo password => pass newline (empty password)
-        echo '\n\n' | eessi install -y
+        echo '\n\n\n\n\n\n' | eessi install -y
         eessi check
