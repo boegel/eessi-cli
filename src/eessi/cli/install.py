@@ -62,7 +62,7 @@ def download_remote_file(url: str, filename: t.Optional[str] = None) -> str:
     return local_path
 
 
-def download_and_install_remote_deb(url: str) -> None:
+def download_and_install_remote_deb(url: str, no_sudo_password: bool = None) -> None:
     """
     Download DEB file from given URL and install it with dpkg
     Use temporary directory
@@ -78,6 +78,7 @@ def download_and_install_remote_deb(url: str) -> None:
         runner.run_cmd(
             f"dpkg -i {local_pkg}",
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
     os.chdir(original_workdir)
 
@@ -137,7 +138,7 @@ def is_client_config_installed(config_file: str = DEFAULT_CVMFS_CLIENT_FILE) -> 
     return client_profile and quota_limit
 
 
-def install_cvmfs(answer_yes: bool = None) -> None:
+def install_cvmfs(answer_yes: bool = None, no_sudo_password: bool = None) -> None:
     """Install CernVM-FS based on the Linux distribution"""
 
     if is_cvmfs_installed():
@@ -161,22 +162,29 @@ def install_cvmfs(answer_yes: bool = None) -> None:
         runner.run_cmd(
             f"{package_manager} install -y {URL_CVMFS_RELEASE_RPM}",
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
         runner.run_cmd(
             f"{package_manager} install -y cvmfs",
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
 
     elif package_manager == "apt":
         rich_print(":white_check_mark: Detected Debian-based distribution")
-        download_and_install_remote_deb(URL_CVMFS_RELEASE_DEB)
+        download_and_install_remote_deb(
+            URL_CVMFS_RELEASE_DEB,
+            no_sudo_password=no_sudo_password,
+        )
         runner.run_cmd(
             "apt update",
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
         runner.run_cmd(
             "apt install -y cvmfs",
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
     else:
         report_error(
@@ -190,7 +198,7 @@ def install_cvmfs(answer_yes: bool = None) -> None:
         report_error("verification of CernVM-FS installation failed")
 
 
-def install_eessi_config(answer_yes: bool = None) -> None:
+def install_eessi_config(answer_yes: bool = None, no_sudo_password: bool = None) -> None:
     """Install EESSI configuration for CernVM-FS"""
 
     if is_eessi_config_installed():
@@ -214,6 +222,7 @@ def install_eessi_config(answer_yes: bool = None) -> None:
         runner.run_cmd(
             f"{package_manager} install -y {URL_CVMFS_EESSI_RPM}",
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
     elif package_manager == "apt":
         rich_print(":white_check_mark: Detected Debian-based distribution")
@@ -232,6 +241,7 @@ def install_eessi_config(answer_yes: bool = None) -> None:
 
 def create_client_config(
     answer_yes: bool = None,
+    no_sudo_password: bool = None,
     cache_dir: str = DEFAULT_CVMFS_CACHE_DIR,
     config_file: str = DEFAULT_CVMFS_CLIENT_FILE,
     quota_limit: int = DEFAULT_CVMFS_QUOTA_LIMIT,
@@ -274,11 +284,13 @@ def create_client_config(
         runner.run_cmd(
             f"cp {fp.name} {config_file}",
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
         runner.run_cmd(
             f"chmod 644 {config_file}",
             show_cmd=False,
             use_sudo=True,
+            no_sudo_password=no_sudo_password,
         )
 
     if is_client_config_installed(config_file=config_file):
@@ -287,13 +299,14 @@ def create_client_config(
         report_error("verification of client configuration for CernVM-FS failed")
 
 
-def setup_eessi() -> None:
+def setup_eessi(no_sudo_password: bool = None) -> None:
     """Run cvmfs_config setup to make EESSI CernVM-FS repository accessible"""
 
     rich_print(":package: Running cvmfs_config setup to configure EESSI repositories...")
     runner.run_cmd(
         "cvmfs_config setup",
         use_sudo=True,
+        no_sudo_password=no_sudo_password,
     )
 
     rich_print(":white_check_mark: EESSI repositories configured successfully")
@@ -305,6 +318,7 @@ def native_install(
     config_file: str = DEFAULT_CVMFS_CLIENT_FILE,
     quota_limit: int = DEFAULT_CVMFS_QUOTA_LIMIT,
     client_profile: str = DEFAULT_CVMFS_CLIENT_PROFILE,
+    no_sudo_password: bool = None,
 ) -> None:
     """
     Install EESSI natively on the local host by:
@@ -323,19 +337,19 @@ def native_install(
 
     # Check and install CernVM-FS if needed
     rich_print(Padding(":jigsaw: [green]Step 1 of 4: [bold]CernVM-FS[/]", (1, 0)))
-    install_cvmfs(answer_yes)
+    install_cvmfs(answer_yes, no_sudo_password)
 
     # Check and install EESSI configuration if needed
     rich_print(Padding(":jigsaw: [green]Step 2 of 4: [bold]EESSI configuration for CernVM-FS[/]", (1, 0)))
-    install_eessi_config(answer_yes)
+    install_eessi_config(answer_yes, no_sudo_password)
 
     # Check and create client configuration if needed
     rich_print(Padding(":jigsaw: [green]Step 3 of 4: [bold]client configuration for CernVM-FS[/]", (1, 0)))
-    create_client_config(answer_yes, cache_dir, config_file, quota_limit, client_profile)
+    create_client_config(answer_yes, no_sudo_password, cache_dir, config_file, quota_limit, client_profile)
 
     # Setup EESSI repositories
     rich_print(Padding(":jigsaw: [green]Step 4 of 4: [bold]EESSI repositories[/]", (1, 0)))
-    setup_eessi()
+    setup_eessi(no_sudo_password)
 
     rich_print(Padding(":checkered_flag: Native EESSI installation completed successfully!", (1, 0)))
 
@@ -372,6 +386,11 @@ def install(
         DEFAULT_CVMFS_CLIENT_PROFILE,
         help="CernVM-FS client operation profile",
     ),
+    no_sudo_password: bool = typer.Option(
+        None,
+        "--no-sudo-password",
+        help="Indicate that running a command with sudo does not require a password",
+    ),
 ):
     """
     Install EESSI natively on the local host
@@ -389,11 +408,13 @@ def install(
         config_file=config_file,
         quota_limit=quota_limit,
         client_profile=client_profile,
+        no_sudo_password=no_sudo_password,
     )
     rich_print("You can now use EESSI by running 'eessi init' or 'eessi shell'")
 
     # stop timer in CmdRunner
-    runner.sudo_reset_timer.cancel()
+    if runner.sudo_reset_timer:
+        runner.sudo_reset_timer.cancel()
 
 
 if __name__ == "__main__":

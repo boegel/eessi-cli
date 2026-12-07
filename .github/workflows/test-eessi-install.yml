@@ -28,6 +28,5 @@ jobs:
     - name: Test 'eessi install'
       run: |
         source ~/env
-        # 2 requests for sudo password => pass newline (empty password)
-        echo '\n\n\n\n\n\n' | eessi install -y
+        eessi install -y --no-sudo-password
         eessi check

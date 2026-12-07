@@ -25,11 +25,17 @@ class CmdRunner:
     automatically cleared after a timeout
     """
     def __init__(self):
+        # if sudo_password is None, a password is required but not known yet
+        # if sudo_password is False, no sudo password is required
         self.sudo_password = None
         self.sudo_reset_timer = None
 
     def clear_sudo_password(self) -> None:
-        self.sudo_password = None
+        """
+        Clear sudo password (unless none is used)
+        """
+        if self.sudo_password:
+            self.sudo_password = None
 
     def ask_sudo_password(self, cmd: str) -> None:
         """
@@ -74,7 +80,10 @@ class CmdRunner:
             stderr=subprocess.PIPE,
             text=True,
         )
-        stdout, stderr = proc.communicate(input=f"{self.sudo_password}\n")
+
+        passwd_input = f"{self.sudo_password}\n" if self.sudo_password else None
+
+        stdout, stderr = proc.communicate(input=passwd_input)
         return stdout, stderr, proc.returncode
 
     def run_cmd_spinner(self, cmd: str, use_sudo: bool = False) -> tuple[str, str, int]:
@@ -130,6 +139,7 @@ class CmdRunner:
         check: bool = True,
         show_cmd: bool = True,
         use_sudo: bool = False,
+        no_sudo_password: bool = False,
     ) -> tuple[str, str, int]:
         """
         Generic execution of shell command
@@ -139,12 +149,16 @@ class CmdRunner:
         - check: Whether to check for errors and report them
         - show_cmd: Whether to show the executing command with a spinner
         - use_sudo: Whether to use sudo for this command
+        - no_sudo_password: Whether sudo requires a password
 
         Returns stdout, stderr, and exit code
         """
         cmd_runner = self.run_cmd_hidden
         if show_cmd:
             cmd_runner = self.run_cmd_spinner
+
+        if no_sudo_password:
+            self.sudo_password = False
 
         res = cmd_runner(cmd, use_sudo=use_sudo)
 
